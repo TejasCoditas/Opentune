@@ -5,7 +5,7 @@ import { PrefetchLink } from '@/components/PrefetchLink';
 import { Artwork } from '@/components/music/Artwork';
 import { CategoryTiles } from '@/components/music/CategoryTiles';
 import { hrefFor } from '@/components/music/links';
-import { playTrack } from '@/components/music/play';
+import { playFromSearch, playTrack } from '@/components/music/play';
 import { SearchField } from '@/components/music/SearchField';
 import { Shelves } from '@/components/music/ShelfView';
 import { EmptyState, LoadError, NeedsExtension } from '@/components/music/States';
@@ -82,7 +82,7 @@ function TopResult({ item }: { item: MusicItem }) {
     </>
   ) : (
     <>
-      <button className={top} onClick={() => playTrack(item)} onContextMenu={onContextMenu}>
+      <button className={top} onClick={() => playFromSearch(item)} onContextMenu={onContextMenu}>
         {body}
       </button>
       {song.menu}

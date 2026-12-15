@@ -25,6 +25,15 @@ export function playTrack(item: Track | MusicItem, fallbackArtwork?: string | nu
   usePlayer.getState().playTrack(track, source ?? { title: track.title, type: 'other' });
 }
 
+/**
+ * A song picked from search. While a list plays, the list's remaining songs stay
+ * queued behind it (in their order) rather than being replaced by a radio.
+ */
+export function playFromSearch(item: Track | MusicItem, fallbackArtwork?: string | null) {
+  const track = toTrack(item, fallbackArtwork);
+  usePlayer.getState().playTrack(track, { title: track.title, type: 'other' }, { keepContext: true });
+}
+
 export interface ListContext {
   source: QueueSource;
   /** Album artwork, for tracks that have none of their own. */

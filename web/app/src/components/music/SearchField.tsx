@@ -6,7 +6,7 @@ import type { MusicItem } from '@/data/music/types';
 import { useRecentSearches } from '@/lib/recentSearches';
 import { Artwork } from './Artwork';
 import { hrefFor } from './links';
-import { playTrack } from './play';
+import { playFromSearch } from './play';
 
 type Option =
   | { kind: 'query'; text: string; typed: string; rest: string }
@@ -54,7 +54,7 @@ export function SearchField({ initial, onSearch }: { initial: string; onSearch: 
     }
     const href = hrefFor(option.item);
     if (href) navigate(href);
-    else playTrack(option.item);
+    else playFromSearch(option.item);
   };
 
   return (

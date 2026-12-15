@@ -71,7 +71,7 @@ interface PlayerState extends Settings {
   /** Plays [tracks] as the context (an album, a playlist), from [startIndex]. */
   playTracks: (tracks: Track[], startIndex: number, source: QueueSource) => void;
   /** Plays one song on its own (search, home); AutoPlay carries on after it. */
-  playTrack: (track: Track, source: QueueSource) => void;
+  playTrack: (track: Track, source: QueueSource, options?: { keepContext?: boolean }) => void;
   /** Plays a bare video id (the Debug page). */
   playVideo: (videoId: string, hint?: Partial<Omit<NowPlaying, 'videoId'>>) => Promise<void>;
   playNext: (tracks: Track[], source?: QueueSource | null) => void;
@@ -386,12 +386,12 @@ export const usePlayer = create<PlayerState>()((set, get) => ({
     intent();
   },
 
-  playTrack(track, source) {
+  playTrack(track, source, options) {
     if (partyHooks?.suggest([track], true)) return;
     if (connectHooks?.play?.([track], 0, false)) return;
     const { queue, index } = get();
     canonical = null;
-    set({ queue: buildOneOffQueue(queue, index, track, source) });
+    set({ queue: buildOneOffQueue(queue, index, track, source, options?.keepContext) });
     void startAt(0);
     intent();
   },

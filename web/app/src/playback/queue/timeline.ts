@@ -71,14 +71,22 @@ export function buildContextQueue(
   };
 }
 
-/** A one-off song (Search, Home, Explore): [the song] + [the user's upcoming queue, kept]. */
+/**
+ * A one-off song (Search, Home, Explore): [the song] + [the user's upcoming queue, kept].
+ *
+ * With [keepContext] (a song picked from search while a list plays), the list's
+ * remaining context stays queued after the user's queue, in its order, so the
+ * list carries on once the song ends rather than turning into a radio.
+ */
 export function buildOneOffQueue(
   current: readonly QueueEntry[],
   currentIndex: number,
   track: Track,
   source: QueueSource,
+  keepContext = false,
 ): QueueEntry[] {
-  return [asEntry(track, 'context', source), ...upcomingUserQueue(current, currentIndex)];
+  const remaining = keepContext && currentIndex >= 0 ? current.slice(currentIndex + 1).filter((e) => e.tier === 'context') : [];
+  return [asEntry(track, 'context', source), ...upcomingUserQueue(current, currentIndex), ...remaining];
 }
 
 /**

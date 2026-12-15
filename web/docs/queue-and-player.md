@@ -18,6 +18,7 @@ Rules, as on the phone:
   - A context row is a seek, unless hand-queued tracks are skipped; those are pinned after the target instead.
   - A hand-queued row drops the hand-queued tracks it bypassed.
   - An AutoPlay row becomes the new context (a station pivot).
+- **A song picked from Search** (`playFromSearch`) plays now, and the list that was playing keeps its remaining songs in order behind it, after the user's queue. Other single-song starts (radio, Home) still replace the context.
 - **Clear** removes only the upcoming hand-queued tracks.
 - **Shuffle:**
   - It never moves the user queue, and shuffles the context and AutoPlay each within their own section.
