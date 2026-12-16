@@ -82,6 +82,14 @@ jobs:
           cp "$apk" "dist/NepTune-${TAG}-universal.apk"
           (cd dist && sha256sum *.apk > SHA256SUMS.txt)
 
+      # The APK is also kept on the run itself, so it can be downloaded even if the release step fails.
+      - uses: actions/upload-artifact@v4
+        if: steps.version.outputs.skip != 'true'
+        with:
+          name: NepTune-${{ steps.version.outputs.tag }}-universal
+          path: dist/*
+          retention-days: 14
+
       - name: GitHub release
         if: steps.version.outputs.skip != 'true'
         env:
