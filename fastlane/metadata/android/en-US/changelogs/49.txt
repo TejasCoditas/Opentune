@@ -1,0 +1,2 @@
+• Songs picked from search now play on and keep your playlist queued behind them.
+• Shuffle now also mixes in earlier songs you haven't heard yet, so the last song never leaves an empty queue.
