@@ -516,16 +516,24 @@ export const usePlayer = create<PlayerState>()((set, get) => ({
   toggleShuffle() {
     if (connectHooks?.intercept({ kind: 'shuffle' })) return;
     const { queue, index, shuffle } = get();
-    const head = queue.slice(0, index + 1);
-    const upcoming = queue.slice(index + 1);
+    let head = queue.slice(0, index + 1);
+    let upcoming = queue.slice(index + 1);
     if (!shuffle) {
       canonical = positions(queue);
+      // Songs of the list that sit before the playing one and haven't been heard (a list started
+      // part-way, as from its search) join the shuffle, so the last song doesn't leave nothing to come.
+      const current = queue[index];
+      const unheard = (e: QueueEntry, i: number) => i < index && e.tier === 'context' && !heard.has(e.entryId) && e.source?.id === current?.source?.id;
+      if (current) {
+        head = queue.filter((e, i) => i <= index && !unheard(e, i));
+        upcoming = [...queue.filter(unheard), ...upcoming];
+      }
       const order = shuffledUpcomingOrder(
         upcoming.map((e) => e.tier),
         undefined,
         (indices) => smartOrder(indices.map((i) => ({ i, entry: upcoming[i]! }))).map((x) => x.i),
       );
-      set({ shuffle: true, queue: [...head, ...order.map((i) => upcoming[i]!)] });
+      set({ shuffle: true, queue: [...head, ...order.map((i) => upcoming[i]!)], index: head.length - 1 });
     } else {
       // Back to the order the queue had, by section; tracks added since keep their place at the end.
       const known = canonical ?? new Map<string, number>();
@@ -597,6 +605,9 @@ if (typeof window !== 'undefined') {
 
 // For browser-driven tests, next to __bcAudio.
 if (import.meta.env.DEV) Object.assign(window, { __bcPlayer: usePlayer });
+
+/** Entries that have started playing this session: what Previous can go back to, and what Shuffle leaves behind. */
+const heard = new Set<string>();
 
 function positions(queue: readonly QueueEntry[]): Map<string, number> {
   return new Map(queue.map((e, i) => [e.entryId, i]));
@@ -741,6 +752,8 @@ async function advance(auto: boolean): Promise<void> {
 /** Once a track is under way: prune hand-queued tracks already played, and top up AutoPlay. */
 function afterTrackStarted() {
   const { queue, index } = usePlayer.getState();
+  const started = queue[index];
+  if (started) heard.add(started.entryId);
   const played = new Set(playedUserQueueIndices(queue.map((e) => e.tier), index));
   if (played.size) {
     usePlayer.setState({

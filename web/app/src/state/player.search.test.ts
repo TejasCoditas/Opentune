@@ -113,3 +113,23 @@ it('keeps the playlist queued after a song picked from global search', async () 
   expect(queue[index]!.track.videoId).toBe('s1');
   expect(ids(queue.slice(index + 1)).slice(0, 3)).toEqual(['p2', 'p3', 'p4']);
 });
+
+it('shuffling while the last song of a list plays still leaves the rest of the list to come', async () => {
+  const { usePlayer } = await player();
+  // The list started from its last song, as from a search in it.
+  usePlayer.getState().playTracks(playlist, 3, PLAYLIST);
+  (await pendingLoad('p4')).answer();
+  await settle();
+  expect(ids(usePlayer.getState().queue.slice(usePlayer.getState().index + 1))).toEqual([]);
+
+  usePlayer.getState().toggleShuffle();
+  let { queue, index } = usePlayer.getState();
+  expect(queue[index]!.track.videoId).toBe('p4');
+  expect(ids(queue.slice(index + 1)).sort()).toEqual(['p1', 'p2', 'p3']);
+
+  // Off again: the list's own order, the playing song untouched.
+  usePlayer.getState().toggleShuffle();
+  ({ queue, index } = usePlayer.getState());
+  expect(queue[index]!.track.videoId).toBe('p4');
+  expect(ids(queue.slice(index + 1))).toEqual(['p1', 'p2', 'p3']);
+});
