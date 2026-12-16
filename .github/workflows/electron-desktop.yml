@@ -5,6 +5,9 @@
 name: Electron desktop
 
 on:
+  push:
+    branches: [main]
+    paths: ['web/**', '.github/workflows/electron-desktop.yml']
   pull_request:
     paths: ['web/desktop/**', 'web/shared/**', 'web/extension/lib/**', '.github/workflows/electron-desktop.yml']
   workflow_dispatch:

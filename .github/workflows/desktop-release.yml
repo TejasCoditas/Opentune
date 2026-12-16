@@ -10,7 +10,9 @@
 name: Desktop release
 
 on:
-  # Not started after each Release any more (Android-only releases); run it by hand for a desktop build.
+  workflow_run:
+    workflows: ["Release"]
+    types: [completed]
   workflow_dispatch:
     inputs:
       tag:
