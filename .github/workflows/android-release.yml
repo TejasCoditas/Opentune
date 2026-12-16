@@ -43,8 +43,12 @@ jobs:
         with:
           packages: platform-tools platforms;android-37.0 build-tools;36.0.0 ndk;27.2.12479018 cmake;3.22.1
 
+      # Gradle's dependencies, wrapper and build cache (compiled outputs), saved after every run on
+      # main and restored by the next, so only the first run builds everything from scratch.
       - uses: gradle/actions/setup-gradle@v4
         if: steps.version.outputs.skip != 'true'
+        with:
+          cache-read-only: false
 
       - name: Keystore
         if: steps.version.outputs.skip != 'true'
@@ -63,7 +67,7 @@ jobs:
           OPENTUNE_KEYSTORE_PASSWORD: ${{ secrets.OPENTUNE_KEYSTORE_PASSWORD }}
           OPENTUNE_KEY_ALIAS: ${{ secrets.OPENTUNE_KEY_ALIAS }}
           OPENTUNE_KEY_PASSWORD: ${{ secrets.OPENTUNE_KEY_PASSWORD }}
-        run: ./gradlew --no-daemon -Dorg.gradle.jvmargs="-Xmx6g -Dfile.encoding=UTF-8" -PuniversalOnly=true :app:assembleRelease -x checkTdlibLibraries
+        run: ./gradlew --no-daemon -Dorg.gradle.jvmargs="-Xmx6g -Dfile.encoding=UTF-8" -PuniversalOnly=true --build-cache --parallel :app:assembleRelease -x checkTdlibLibraries
 
       - name: Check signature and name the APK
         if: steps.version.outputs.skip != 'true'
