@@ -2,6 +2,11 @@
 # Run it by hand (Actions > Android release > Run workflow) on main. It releases main's
 # versionName (app/build.gradle.kts) and skips if that release already exists.
 #
+# Tagging, the skip check and the release notes come from scripts/semver-tag.sh: a plain bash,
+# semver-based flow that only needs a version string, so it isn't tied to Android or Gradle.
+# It also turns CHANGELOG.md's "Unreleased" section into the new version's own dated section,
+# which this workflow commits back to main alongside the tag.
+#
 # Without TDLib the Telegram music source doesn't work; everything else does.
 # Needs the secrets OPENTUNE_KEYSTORE_BASE64, OPENTUNE_KEYSTORE_PASSWORD,
 # OPENTUNE_KEY_ALIAS and OPENTUNE_KEY_PASSWORD.
@@ -25,12 +30,8 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          tag="v$(sed -n 's/.*versionName = "\(.*\)".*/\1/p' app/build.gradle.kts | head -n 1)"
-          echo "tag=$tag" >> "$GITHUB_OUTPUT"
-          if gh release view "$tag" > /dev/null 2>&1; then
-            echo "$tag is already released."
-            echo "skip=true" >> "$GITHUB_OUTPUT"
-          fi
+          version=$(sed -n 's/.*versionName = "\(.*\)".*/\1/p' app/build.gradle.kts | head -n 1)
+          ./scripts/semver-tag.sh --version "$version" --github-output
 
       - uses: actions/setup-java@v4
         if: steps.version.outputs.skip != 'true'
@@ -90,13 +91,36 @@ jobs:
           path: dist/*
           retention-days: 14
 
+      # scripts/semver-tag.sh already moved CHANGELOG.md's Unreleased section into this
+      # version's own section; commit that to main and tag the commit it was built from.
+      - name: Commit the changelog and tag the release
+        if: steps.version.outputs.skip != 'true'
+        env:
+          TAG: ${{ steps.version.outputs.tag }}
+        run: |
+          set -euo pipefail
+          if ! git diff --quiet -- CHANGELOG.md; then
+            git config user.name "github-actions[bot]"
+            git config user.email "github-actions[bot]@users.noreply.github.com"
+            git add CHANGELOG.md
+            git commit -m "Release $TAG"
+            git push origin HEAD:main
+          fi
+          git tag -a "$TAG" -m "$TAG"
+          git push origin "$TAG"
+
       - name: GitHub release
         if: steps.version.outputs.skip != 'true'
         env:
           GH_TOKEN: ${{ github.token }}
           TAG: ${{ steps.version.outputs.tag }}
+          NOTES_FILE: ${{ steps.version.outputs.notes_file }}
         run: |
-          gh release create "$TAG" dist/* --target "$GITHUB_SHA" --title "NepTune $TAG" --generate-notes
+          if [ -n "$NOTES_FILE" ] && [ -s "$NOTES_FILE" ]; then
+            gh release create "$TAG" dist/* --title "NepTune $TAG" --notes-file "$NOTES_FILE"
+          else
+            gh release create "$TAG" dist/* --title "NepTune $TAG" --generate-notes
+          fi
 
       - name: Remove signing material
         if: always()
