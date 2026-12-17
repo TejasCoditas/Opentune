@@ -2,9 +2,11 @@
 
 All notable changes to NepTune (formerly OpenTune) are recorded here, in the style of
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). The project follows
-[Semantic Versioning](https://semver.org/): the Android release workflow reads the version
-from `app/build.gradle.kts`, tags it `vX.Y.Z`, and moves this file's `[Unreleased]` section into
-that version's own section — see `scripts/semver-tag.sh`.
+[Semantic Versioning](https://semver.org/): a `feat`/`fix`/`!`-tagged commit on `main` decides
+the next `vX.Y.Z` on its own (`scripts/next-version.sh`), and the Android release workflow fills
+this file's `[Unreleased]` section from the commits since the last release when no one already
+wrote one (`scripts/gen-changelog-notes.sh`), then moves it into that version's own dated section
+(`scripts/semver-tag.sh`).
 
 ## [Unreleased]
 - Songs tapped from a search of a playlist, Liked Music, local music or a download list now
