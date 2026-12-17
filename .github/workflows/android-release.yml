@@ -27,6 +27,11 @@ on:
     paths-ignore:
       - README.md
       - docs/**
+  # A manual fallback: GitHub doesn't fire push-triggered workflows for commits pushed via a
+  # GitHub App's installation token (an anti-loop safeguard), only workflow_dispatch and
+  # repository_dispatch are exempt - so this is also how to test the flow, or force a release,
+  # when the triggering commit didn't come from a person's own git push.
+  workflow_dispatch:
 
 concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
