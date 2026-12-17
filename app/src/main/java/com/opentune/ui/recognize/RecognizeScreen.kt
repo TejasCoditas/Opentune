@@ -82,6 +82,7 @@ import com.opentune.data.model.Song
 import com.opentune.lyrics.FloatingLyrics
 import com.opentune.data.recognize.Recognized
 import com.opentune.data.recognize.Recognizer
+import com.opentune.ui.components.AddToPlaylistDialog
 import com.opentune.ui.components.Artwork
 import com.opentune.ui.components.Haptics
 import com.opentune.ui.components.MARK_VIEWPORT
@@ -153,6 +154,19 @@ fun RecognizeScreen(contentPadding: PaddingValues, onPlay: (Song) -> Unit, onBac
             if (found != null) onPlay(found)
         }
     }
+    // Resolving a recognized song to one on YouTube Music, to add it to a playlist.
+    var resolvingForPlaylist by remember { mutableStateOf<Long?>(null) }
+    var playlistSong by remember { mutableStateOf<Song?>(null) }
+    fun addToPlaylist(song: Recognized) {
+        if (resolvingForPlaylist != null) return
+        resolvingForPlaylist = song.foundAt
+        scope.launch {
+            val found = Recognizer.match(song)
+            resolvingForPlaylist = null
+            if (found != null) playlistSong = found
+            else com.opentune.data.Pills.error("Couldn't find that song", context)
+        }
+    }
 
     LazyColumn(Modifier.fillMaxSize(), contentPadding = contentPadding) {
         item(key = "top") {
@@ -182,7 +196,14 @@ fun RecognizeScreen(contentPadding: PaddingValues, onPlay: (Song) -> Unit, onBac
                 Column(Modifier.fillMaxWidth().padding(top = 16.dp, bottom = 24.dp), horizontalAlignment = Alignment.CenterHorizontally) {
                     when (stage) {
                         Stage.FOUND -> lastFound?.let { song ->
-                            FoundCard(song, finding == song.title, onPlay = { play(song) }, onAgain = { listen() })
+                            FoundCard(
+                                song,
+                                finding == song.title,
+                                resolvingForPlaylist == song.foundAt,
+                                onPlay = { play(song) },
+                                onAgain = { listen() },
+                                onAddToPlaylist = { addToPlaylist(song) },
+                            )
                         }
                         else -> {
                             val listening = stage == Stage.LISTENING
@@ -241,11 +262,15 @@ fun RecognizeScreen(contentPadding: PaddingValues, onPlay: (Song) -> Unit, onBac
                         Text(song.title, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
                         Text(song.artist, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
                     }
+                    IconButton(onClick = { haptics.tick(); addToPlaylist(song) }, enabled = resolvingForPlaylist == null) {
+                        Icon(ImageVector.vectorResource(AppIcons.PlaylistAdd), "Add to playlist", tint = MaterialTheme.colorScheme.onSurfaceVariant)
+                    }
                     IconButton(onClick = { Recognizer.forget(song) }) { Icon(ImageVector.vectorResource(AppIcons.Close), "Remove", tint = MaterialTheme.colorScheme.onSurfaceVariant) }
                 }
             }
         }
     }
+    playlistSong?.let { song -> AddToPlaylistDialog(song, onDone = { playlistSong = null }, onDismiss = { playlistSong = null }) }
 }
 
 /**
@@ -288,7 +313,7 @@ private fun Recognizer.State.stage(): Stage = when (this) {
 }
 
 @Composable
-private fun FoundCard(song: Recognized, finding: Boolean, onPlay: () -> Unit, onAgain: () -> Unit) {
+private fun FoundCard(song: Recognized, finding: Boolean, addingToPlaylist: Boolean, onPlay: () -> Unit, onAgain: () -> Unit, onAddToPlaylist: () -> Unit) {
     val context = LocalContext.current
     val rise = remember { Animatable(0f) }
     LaunchedEffect(song) { rise.animateTo(1f, spring(dampingRatio = 0.62f, stiffness = 180f)) }
@@ -327,6 +352,9 @@ private fun FoundCard(song: Recognized, finding: Boolean, onPlay: () -> Unit, on
             Icon(ImageVector.vectorResource(AppIcons.PlayArrow), null)
             Spacer(Modifier.width(6.dp))
             Text(if (finding) "Finding it…" else "Play")
+        }
+        FilledTonalButton(onClick = onAddToPlaylist, enabled = !addingToPlaylist) {
+            Icon(ImageVector.vectorResource(AppIcons.PlaylistAdd), "Add to playlist", Modifier.size(18.dp))
         }
         FilledTonalButton(onClick = onAgain) {
             Icon(ImageVector.vectorResource(AppIcons.Refresh), null, Modifier.size(18.dp))
