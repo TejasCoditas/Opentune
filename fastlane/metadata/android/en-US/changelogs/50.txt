@@ -1,0 +1,1 @@
+• Songs tapped from a search of a playlist, Liked Music, local music or a download list now   play the whole list from that song, in its order, instead of only the search matches.
